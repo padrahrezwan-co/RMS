@@ -313,16 +313,9 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
 
         if (baravordUser != null)
         {
-            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-            if (baravordUser.Type != NoeBarAvord.BarAvord)
-            {
-
-                var user = await _userManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
-                }
-            }
+            Guid? CompanyId = await ResolveProposalCompanyIdAsync(BarAvordUserId, request.PaymankarUserId);
+            if (CompanyId == null)
+                return new JsonResult(new List<ResultSumAllFBPishnahadGhaymatDto>());
 
             string[] NoeFBs = baravordUser.NoeFBs.Split(',');
             foreach (var NoeFB in NoeFBs)
@@ -402,16 +395,9 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
         if (baravordUser != null)
         {
-            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-            if (baravordUser.Type != NoeBarAvord.BarAvord)
-            {
-
-                var user = await _userManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
-                }
-            }
+            Guid? CompanyId = await ResolveProposalCompanyIdAsync(BarAvordUserId, request.PaymankarUserId);
+            if (CompanyId == null)
+                return new JsonResult(null);
 
             List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
                 .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code != "99")
@@ -475,16 +461,9 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
         if (baravordUser != null)
         {
-            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-            if (baravordUser.Type != NoeBarAvord.BarAvord)
-            {
-
-                var user = await _userManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
-                }
-            }
+            Guid? CompanyId = await ResolveProposalCompanyIdAsync(BarAvordUserId, request.PaymankarUserId);
+            if (CompanyId == null)
+                return new ResultSumTajhizKargahDto();
 
 
             List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
@@ -525,16 +504,9 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
         {
 
 
-            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-            if (baravordUser.Type != NoeBarAvord.BarAvord)
-            {
-
-                var user = await _userManager.GetUserAsync(User);
-                if (user != null)
-                {
-                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
-                }
-            }
+            Guid? CompanyId = await ResolveProposalCompanyIdAsync(BarAvordUserId, request.PaymankarUserId);
+            if (CompanyId == null)
+                return new JsonResult("NOK");
 
             ResultSumTajhizKargahDto ResultSumTajhizKargah = await fnGetSumTajhizKargah(request);
 
