@@ -125,13 +125,13 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
 
     private async Task<Guid?> ResolveProposalCompanyIdAsync(Guid barAvordUserId, string? selectedContractorUserId)
     {
-        if (User.IsInRole("Peymankar"))
+        if (User.IsInRole("پیمانکار"))
         {
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null) return null;
             selectedContractorUserId = currentUser.Id;
         }
-        else if (!User.IsInRole("Karfarma") || string.IsNullOrWhiteSpace(selectedContractorUserId))
+        else if (!User.IsInRole("کارفرما") || string.IsNullOrWhiteSpace(selectedContractorUserId))
         {
             return null;
         }
@@ -178,7 +178,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
     [HttpPost]
     public async Task<JsonResult> GetFosoulPishnahadGhaymat([FromBody] GetFosoulInputDto request)
     {
-        if (!User.IsInRole("Karfarma") && !User.IsInRole("Peymankar"))
+        if (!User.IsInRole("کارفرما") && !User.IsInRole("پیمانکار"))
             return new JsonResult(Array.Empty<ZaribPishnahadiPaymanKarDto>());
 
         Guid? companyId = await ResolveProposalCompanyIdAsync(
@@ -225,7 +225,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
     public async Task<List<SelectedContractorDto>>
         GetSelectedContractorsForPGh([FromBody]  RequestSelectedContractorDto request)
     {
-        if (!User.IsInRole("Karfarma"))
+        if (!User.IsInRole("کارفرما"))
             return new List<SelectedContractorDto>();
 
         Guid barAvordId = request.barAvordId;
