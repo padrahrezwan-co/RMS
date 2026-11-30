@@ -130,15 +130,20 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
 
         NoeFehrestBaha NoeFBId = request.NoeFBId;
         int Year = request.Year;
+        Guid? PaymankarCompanyId = request.PaymanKarCompanyId;
+        Guid? CompanyId = null;
 
-
-        Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
-        var user = await _userManager.GetUserAsync(User);
-        if (user != null)
+        if (PaymankarCompanyId != null)
         {
-            CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+            var user = await _userManager.GetUserAsync(User);
+            if (user != null)
+            {
+                CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
 
+            }
         }
+        else
+            CompanyId = PaymankarCompanyId;
 
         List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars =
     _context.ZaribPishnahadiPaymanKarFosouls
@@ -163,6 +168,82 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
     }).ToList();
 
         return new JsonResult(zaribPishnahadiPaymanKars);
+    }
+
+
+    [HttpPost]
+    public async Task<List<SelectedContractorDto>>
+        GetSelectedContractorsForPGh([FromBody]  RequestSelectedContractorDto request)
+    {
+        Guid barAvordId = request.barAvordId;
+        // 1. پیدا کردن Projection جاری برآورد
+        var projection = await _context.BarAvordProjectionWorkFlows
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x =>
+                x.BarAvordUserId == barAvordId &&
+                !x.IsComplete &&
+                x.IsDeleted != true);
+
+        if (projection == null ||
+            projection.proccesType != ProccesType.PishnahadGhaimat)
+        {
+            return new List<SelectedContractorDto>();
+        }
+
+        // 2. پیدا کردن اجرای گردش متناظر با Projection جاری
+        var instance = await _context.WorkflowInstances
+            .AsNoTracking()
+            .Where(x =>
+                x.EntityId == barAvordId &&
+                x.EntityType == nameof(clsBaravordUser) &&
+                x.Workflow.proccesType == projection.proccesType &&
+                x.IsDeleted != true)
+            .OrderByDescending(x => x.InsertDateTime)
+            .FirstOrDefaultAsync();
+
+        if (instance == null)
+            return new List<SelectedContractorDto>();
+
+        // 3. پیدا کردن مرحله ارجاع پیمانکار
+        // در گردش پیشنهاد قیمت، این مرحله اولین مرحله گردش است.
+        var referralStep = await _context.WorkflowSteps
+            .AsNoTracking()
+            .Where(x =>
+                x.WorkflowId == instance.WorkflowId &&
+                x.IsDeleted != true)
+            .OrderBy(x => x.Order)
+            .Select(x => new
+            {
+                x.ID,
+                x.NeedSelectReceiver
+            })
+            .FirstOrDefaultAsync();
+
+        if (referralStep == null || !referralStep.NeedSelectReceiver)
+            return new List<SelectedContractorDto>();
+
+        // 4. دریافت پیمانکارهایی که واقعاً انتخاب و ارجاع شده‌اند
+        var contractors = await _context.WorkflowAssignments
+            .AsNoTracking()
+            .Where(x =>
+                x.WorkflowInstanceId == instance.ID &&
+                x.WorkflowStepId == referralStep.ID &&
+                x.IsDeleted != true)
+            .Select(x => new SelectedContractorDto
+            {
+                UserId = x.UserId,
+                FullName = x.User.FullName,
+
+                CompanyName =
+                    x.User.UserDetail != null &&
+                    x.User.UserDetail.Company != null
+                        ? x.User.UserDetail.Company.CompanyName
+                        : ""
+            })
+            .Distinct()
+            .ToListAsync();
+
+        return contractors;
     }
 
 

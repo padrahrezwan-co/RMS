@@ -4,7 +4,6 @@
     NoeFBId = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
 
-
     var vardata = new Object();
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
@@ -19,12 +18,73 @@
         success: function (response) {
             debugger;
             ZaribPishnahadiPaymanKars = response;
-            //lstVaheds = response.lstVaheds;
+
             renderTableFosoul(ZaribPishnahadiPaymanKars);
 
         },
         error: function (response) {
             toastr.error('خطا', 'خطا');
+        }
+    });
+}
+
+
+function GetSelectedContractorsForPGh() {
+
+    var barAvordUserId = $('#HDFBarAvordUserID').val();
+
+    $.ajax({
+        type: "POST",
+        url: "/PishnahadGhaymat/GetSelectedContractorsForPGh",
+        data: JSON.stringify({
+            barAvordId: barAvordUserId
+        }),
+        contentType: "application/json; charset=utf-8",
+        dataType: "json",
+
+        success: function (response) {
+
+            var $select = $('#cmbViewPaymankar');
+
+            $select.empty();
+
+            $select.append(
+                $('<option>', {
+                    value: '',
+                    text: 'انتخاب پیمانکار'
+                })
+            );
+
+            if (!response || response.length === 0) {
+                $select.append(
+                    $('<option>', {
+                        value: '',
+                        text: 'پیمانکاری برای این برآورد انتخاب نشده است'
+                    })
+                );
+                return;
+            }
+
+            $.each(response, function (index, item) {
+
+                var displayText = item.fullName;
+
+                if (item.companyName) {
+                    displayText += ' - ' + item.companyName;
+                }
+
+                $select.append(
+                    $('<option>', {
+                        value: item.userId,
+                        text: displayText
+                    })
+                );
+            });
+        },
+
+        error: function (xhr) {
+            toastr.error('خطا در دریافت پیمانکاران', 'خطا');
+            console.log(xhr.responseText);
         }
     });
 }
