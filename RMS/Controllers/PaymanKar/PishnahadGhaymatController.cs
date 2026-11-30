@@ -129,15 +129,12 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
         {
             var currentUser = await _userManager.GetUserAsync(User);
             if (currentUser == null) return null;
-
-            return await _context.UserDetails
-                .Where(x => x.UserId == currentUser.Id)
-                .Select(x => x.CompanyId)
-                .FirstOrDefaultAsync();
+            selectedContractorUserId = currentUser.Id;
         }
-
-        if (!User.IsInRole("Karfarma") || string.IsNullOrWhiteSpace(selectedContractorUserId))
+        else if (!User.IsInRole("Karfarma") || string.IsNullOrWhiteSpace(selectedContractorUserId))
+        {
             return null;
+        }
 
         var projection = await _context.BarAvordProjectionWorkFlows
             .AsNoTracking()
