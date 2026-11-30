@@ -554,7 +554,7 @@ function ViewBarAvordClick() {
                     $(this)[0].buType == 4 ? "صورت وضعیت" : "نامشخص"
                 );
                 row.find("td:nth-child(7)").html(toPersianDigits($(this)[0].buYear));
-                //row.find("td:nth-child(8)").html($(this)[0].workflowStatusTitle);
+
                 row.find("td:nth-child(8)").html($(this)[0].buNoeFB);
                 $("[id*=tableBody]").append(row);
 
@@ -1042,7 +1042,7 @@ function MainTableClick(Obj, Type) {
     //$('#HDFNoeFB').val($(Obj).find("td:nth-child(8)").html());
 
     $('#aCurrentProject').html($(Obj).find("td:nth-child(7)").html() + " - " + $(Obj).find("td:nth-child(3)").html());
-    if (Type == 3) {
+    if (Type == 2) {
         GetSooratVaziat($(Obj).find("td:nth-child(1)").html());
     }
 }
@@ -1357,19 +1357,6 @@ function GetSooratVaziat(buId) {
             // از تاریخ
             // ================================
 
-            // var minDateValue = null;
-
-            // if (lastDate) {
-            //     var enDate = faToEn(lastDate);
-            //     var p = enDate.split('/');
-            //     minDateValue = new persianDate([
-            //         +p[0],
-            //         +p[1],
-            //         +p[2]
-            //     ]).valueOf();
-            // }
-
-
             var minDateValue = null;
 
             if (lastDate) {
@@ -1474,17 +1461,12 @@ function GetTadilValue(SVId) {
 
 function goToPishnahadGhaymat(buId, buType, Title) {
 
-    // var BAId = $('#HDFID').val();
-    // var BAType = $('#HDFBAType').val();
-
-
-    //var NoeFB = $('#HDFNoeFB').val();
     var Year = $('#HDFYear').val();
     var vardata = new Object();
     vardata.BAId = buId;
     vardata.BAType = buType;
     vardata.Year = parseInt(Year);
-    //vardata.NoeFB = parseInt(NoeFB);
+
     $.ajax({
         type: "POST",
         url: "/BaseInfo/SetViewBag",
@@ -1536,24 +1518,18 @@ function goToBarAvordSV(buId, buType, Title) {
     goToBarAvord(Title);
 }
 
-// function SooratVaziatdblClick(Obj) {
-//     goToBarAvord("");
-// }
-
 function OnClickShowTadilIndex(buId, buType, Title) {
     $('#HDFID').val(buId);
     $('#HDFBAType').val(buType);
 
     $('#HDFBarAvordUserID').val(buId);
 
-
-    //var NoeFB = $('#HDFNoeFB').val();
     var Year = $('#HDFYear').val();
     var vardata = new Object();
     vardata.BAId = buId;
     vardata.BAType = buType;
     vardata.Year = parseInt(Year);
-    //vardata.NoeFB = parseInt(NoeFB);
+
     $.ajax({
         type: "POST",
         url: "/BaseInfo/SetViewBag",

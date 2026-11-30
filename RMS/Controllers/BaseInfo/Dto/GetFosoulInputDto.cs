@@ -6,7 +6,6 @@ public class GetFosoulInputDto
 {
     public NoeFehrestBaha NoeFBId { get; set; }
     public Guid BarAvordUserId { get; set; }
-    public Guid CompanyId { get; set; }
     public int Year { get; set; }
 }
 
@@ -18,9 +17,7 @@ public class GetFosoulPishnahadGhaymatDto
 }
 public class GetSumAllFBPishnahadGhaymatDto
 {
-    //public NoeFehrestBaha NoeFBId { get; set; }
     public Guid BarAvordUserId { get; set; }
-    public Guid CompanyId { get; set; }
     public int Year { get; set; }
 }
 public class ResultSumAllFBPishnahadGhaymatDto

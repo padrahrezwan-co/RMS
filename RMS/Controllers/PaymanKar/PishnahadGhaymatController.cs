@@ -1,4 +1,5 @@
-﻿using Microsoft.AspNetCore.Mvc;
+﻿using Microsoft.AspNetCore.Identity;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.VisualBasic;
 using RMS.Controllers.BarAvordUser.Dto;
@@ -8,15 +9,17 @@ using RMS.Controllers.PaymanKar.Dto;
 using RMS.Models.Common;
 using RMS.Models.Common.Dto;
 using RMS.Models.Entity;
+using System.ComponentModel.Design;
 using static RMS.Models.Common.EnumForEntity;
 using static Stimulsoft.Report.Export.StiBidirectionalConvert;
 using static Stimulsoft.Report.StiRecentConnections;
 
 namespace RMS.Controllers.PaymanKar;
 
-public class PishnahadGhaymatController(ApplicationDbContext context) : Controller
+public class PishnahadGhaymatController(ApplicationDbContext context, UserManager<ApplicationUser> userManager) : Controller
 {
     private readonly ApplicationDbContext _context = context;
+    private readonly UserManager<ApplicationUser> _userManager = userManager;
 
     public IActionResult Index()
     {
@@ -34,18 +37,6 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
 
         if (txtValue != 0)
         {
-            //ZaribPishnahadiPaymanKarDto? zaribPishnahadiPaymanKarFosoul =
-            //    await _context.ZaribPishnahadiPaymanKarFosouls.Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.ID == request.ItemId).Select(x => new ZaribPishnahadiPaymanKarDto
-            //    {
-            //        ID = x.ZaribPishnahadiPaymanKar.ID,
-            //        Code = x.Code,
-            //        Title = x.Title,
-            //        BaravordFasl = x.BaravordFasl,
-            //        BaravordFaslBaZarib = x.BaravordFaslBaZarib,
-            //        PishnahadPaymanKar = x.PishnahadPaymanKar,
-            //        ZaribJoz = x.ZaribJoz
-            //    }).FirstOrDefaultAsync();
-
             decimal Zarib = 0;
             clsZaribPishnahadiPaymanKarFosoul? zaribPishnahadiPaymanKarFosoul = await _context.ZaribPishnahadiPaymanKarFosouls.FirstOrDefaultAsync(x => x.ID == request.ItemId);
             if (zaribPishnahadiPaymanKarFosoul != null)
@@ -71,25 +62,32 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     [HttpPost]
     public async Task<JsonResult> SetMablaghPishnahadiTajhiz([FromBody] RequestSetMablaghPishnahadiTajhizDto request)
     {
-        Guid CompanyId = request.CompanyId;
         Guid BarAvordUserId = request.BarAvordUserId;
         decimal txtValue = request.txtValue;
+        Guid? CompanyId = new Guid();
+
 
         if (txtValue != 0)
         {
+            var user = await _userManager.GetUserAsync(User);
+            if (user != null)
+            {
+                CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+
+            }
 
             List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
-                .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code == "99")
-                .Select(x => new ZaribPishnahadiPaymanKarDto
-                {
-                    ID = x.ZaribPishnahadiPaymanKar.ID,
-                    BaravordFasl = x.BaravordFasl,
-                    BaravordFaslBaZarib = x.BaravordFaslBaZarib,
-                    Code = x.Code,
-                    PishnahadPaymanKar = x.PishnahadPaymanKar,
-                    Title = x.Title,
-                    ZaribJoz = x.ZaribJoz
-                }).ToList();
+            .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code == "99")
+            .Select(x => new ZaribPishnahadiPaymanKarDto
+            {
+                ID = x.ZaribPishnahadiPaymanKar.ID,
+                BaravordFasl = x.BaravordFasl,
+                BaravordFaslBaZarib = x.BaravordFaslBaZarib,
+                Code = x.Code,
+                PishnahadPaymanKar = x.PishnahadPaymanKar,
+                Title = x.Title,
+                ZaribJoz = x.ZaribJoz
+            }).ToList();
 
             decimal SumBaravordFaslTajhiz = zaribPishnahadiPaymanKars.Sum(x => x.BaravordFasl);
             decimal SumBaravordFaslBaZaribTajhiz = zaribPishnahadiPaymanKars.Sum(x => x.BaravordFaslBaZarib);
@@ -129,31 +127,40 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<JsonResult> GetFosoulPishnahadGhaymat([FromBody] GetFosoulInputDto request)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
-        Guid CompanyId = request.CompanyId;
+
         NoeFehrestBaha NoeFBId = request.NoeFBId;
         int Year = request.Year;
 
-        List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars =
-        _context.ZaribPishnahadiPaymanKarFosouls
-        .Include(x => x.ZaribPishnahadiPaymanKar)
-        .Where(x =>
-            x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId &&
-            x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId &&
-            x.NoeFBId == NoeFBId &&
-            x.Code != "99")
-        .OrderBy(x => x.Code)
-        .AsEnumerable()
-        .Select((x, index) => new ZaribPishnahadiPaymanKarDto
+
+        Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+        var user = await _userManager.GetUserAsync(User);
+        if (user != null)
         {
-            Radif = index + 1,
-            ID = x.ID,
-            BaravordFasl = x.BaravordFasl,
-            BaravordFaslBaZarib = x.BaravordFaslBaZarib,
-            Code = x.Code,
-            PishnahadPaymanKar = x.PishnahadPaymanKar,
-            Title = x.Title,
-            ZaribJoz = x.ZaribJoz
-        }).ToList();
+            CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+
+        }
+
+        List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars =
+    _context.ZaribPishnahadiPaymanKarFosouls
+    .Include(x => x.ZaribPishnahadiPaymanKar)
+    .Where(x =>
+        x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId &&
+        x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId &&
+        x.NoeFBId == NoeFBId &&
+        x.Code != "99")
+    .OrderBy(x => x.Code)
+    .AsEnumerable()
+    .Select((x, index) => new ZaribPishnahadiPaymanKarDto
+    {
+        Radif = index + 1,
+        ID = x.ID,
+        BaravordFasl = x.BaravordFasl,
+        BaravordFaslBaZarib = x.BaravordFaslBaZarib,
+        Code = x.Code,
+        PishnahadPaymanKar = x.PishnahadPaymanKar,
+        Title = x.Title,
+        ZaribJoz = x.ZaribJoz
+    }).ToList();
 
         return new JsonResult(zaribPishnahadiPaymanKars);
     }
@@ -164,14 +171,25 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<JsonResult> GetSumAllFBPishnahadGhaymat([FromBody] GetSumAllFBPishnahadGhaymatDto request)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
-        Guid CompanyId = request.CompanyId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
+
         int Year = request.Year;
 
-        List<ResultSumAllFBPishnahadGhaymatDto> resultSumAllFBPishnahadGhaymats = new List<ResultSumAllFBPishnahadGhaymatDto>();
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
+        List<ResultSumAllFBPishnahadGhaymatDto> resultSumAllFBPishnahadGhaymats = new List<ResultSumAllFBPishnahadGhaymatDto>();
+
         if (baravordUser != null)
         {
+            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+            if (baravordUser.Type != NoeBarAvord.BarAvord)
+            {
+
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
+                {
+                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+                }
+            }
+
             string[] NoeFBs = baravordUser.NoeFBs.Split(',');
             foreach (var NoeFB in NoeFBs)
             {
@@ -195,8 +213,6 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
                         break;
                 }
 
-
-                //List<clsZaribPishnahadiPaymanKar> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKars.Where(x => x.BarAvordUserId == BarAvordUserId && x.NoeFBId == NoeFBId).ToList();
 
                 List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
                     .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.NoeFBId == NoeFBId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code != "99")
@@ -223,10 +239,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
                     {
                         NoeFB = NoeFBId,
                         FBTitle = FBTitle,
-                        //SumBaravordFasl,
-                        //SumBaravordFaslBaZarib,
-                        //SumPishnahadPaymanKar,
-                        //SumZaribJoz = SumPishnahadPaymanKar / SumBaravordFaslBaZarib,
+
                         SumBaravordFaslWithoutTajhiz = SumBaravordFaslWithoutTajhiz,
                         SumBaravordFaslBaZaribWithoutTajhiz = SumBaravordFaslBaZaribWithoutTajhiz,
                         SumPishnahadPaymanKarWithoutTajhiz = SumPishnahadPaymanKarWithoutTajhiz,
@@ -236,6 +249,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
                     resultSumAllFBPishnahadGhaymats.Add(SumAllFBPishnahadGhaymat);
                 }
             }
+
         }
 
         return new JsonResult(resultSumAllFBPishnahadGhaymats);
@@ -247,14 +261,24 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<JsonResult> GetSumAllWithTajhiz([FromBody] GetSumAllFBPishnahadGhaymatDto request)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
-        Guid CompanyId = request.CompanyId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
+
         int Year = request.Year;
 
         ResultSumAllFBWithTajhizDto resultSumAllWithTajhiz = new ResultSumAllFBWithTajhizDto();
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
         if (baravordUser != null)
         {
+            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+            if (baravordUser.Type != NoeBarAvord.BarAvord)
+            {
+
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
+                {
+                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+                }
+            }
+
             List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
                 .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code != "99")
                 .Select(x => new ZaribPishnahadiPaymanKarDto
@@ -273,21 +297,6 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
             decimal SumBaravordFaslWithoutTajhiz = zaribPishnahadiPaymanKars.Where(x => x.Code != "99").Sum(x => x.BaravordFasl);
             decimal SumBaravordFaslBaZaribWithoutTajhiz = zaribPishnahadiPaymanKars.Where(x => x.Code != "99").Sum(x => x.BaravordFaslBaZarib);
             decimal? SumPishnahadPaymanKarWithoutTajhiz = zaribPishnahadiPaymanKars.Where(x => x.Code != "99").Sum(x => x.PishnahadPaymanKar);
-            //decimal? SumZaribJozWithoutTajhiz = zaribPishnahadiPaymanKars.Where(x => x.Code != "99").Sum(x => x.ZaribJoz);
-            //decimal? SumZaribJozWithoutTajhiz = SumPishnahadPaymanKarWithoutTajhiz / SumBaravordFaslBaZaribWithoutTajhiz;
-
-            //ResultSumAllFBPishnahadGhaymatDto SumAllFBPishnahadGhaymat = new ResultSumAllFBPishnahadGhaymatDto
-            //{
-            //    //NoeFB = NoeFBId,
-            //    //SumBaravordFasl,
-            //    //SumBaravordFaslBaZarib,
-            //    //SumPishnahadPaymanKar,
-            //    //SumZaribJoz = SumPishnahadPaymanKar / SumBaravordFaslBaZarib,
-            //    SumBaravordFaslWithoutTajhiz = SumBaravordFaslWithoutTajhiz,
-            //    SumBaravordFaslBaZaribWithoutTajhiz = SumBaravordFaslBaZaribWithoutTajhiz,
-            //    SumPishnahadPaymanKarWithoutTajhiz = SumPishnahadPaymanKarWithoutTajhiz,
-            //    SumZaribJozWithoutTajhiz = SumPishnahadPaymanKarWithoutTajhiz / SumBaravordFaslBaZaribWithoutTajhiz
-            //};
 
             ResultSumTajhizKargahDto ResultSumTajhizKargah = await fnGetSumTajhizKargah(request);
 
@@ -299,9 +308,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
             decimal dSumAll = SumBaravordFaslBaZaribTajhiz + SumBaravordFaslBaZaribWithoutTajhiz;
             resultSumAllWithTajhiz.SumBaravordFaslTajhiz = SumBaravordFaslTajhiz + SumBaravordFaslWithoutTajhiz;
 
-            resultSumAllWithTajhiz.SumBaravordFaslBaZaribTajhiz = dSumAll; //SumBaravordFaslBaZaribTajhiz + SumBaravordFaslBaZaribWithoutTajhiz;
-
-            //decimal SumAll= SumBaravordFaslWithoutTajhiz+ TajhizKargah.
+            resultSumAllWithTajhiz.SumBaravordFaslBaZaribTajhiz = dSumAll;
 
             decimal? dPishnahadPaymanKarTajhiz = 0;
             if (ResultSumTajhizKargah.zaribPishnahadiPaymanKar != null)
@@ -317,8 +324,6 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
                 resultSumAllWithTajhiz.SumZaribJozTajhiz = dSumAll == 0 ? 0 : dSumAllPishnahadPaymanKar / dSumAll;
             }
 
-
-            //resultSumAllFBPishnahadGhaymats.Add(SumAllFBPishnahadGhaymat);
             return new JsonResult(resultSumAllWithTajhiz);
         }
         else
@@ -328,8 +333,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<ResultSumTajhizKargahDto> fnGetSumTajhizKargah(GetSumAllFBPishnahadGhaymatDto request)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
-        Guid CompanyId = request.CompanyId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
+
         int Year = request.Year;
 
         ResultSumTajhizKargahDto resultSumTajhizKargah = new ResultSumTajhizKargahDto();
@@ -337,8 +341,17 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
         if (baravordUser != null)
         {
+            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+            if (baravordUser.Type != NoeBarAvord.BarAvord)
+            {
 
-            //List<clsZaribPishnahadiPaymanKar> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKars.Where(x => x.BarAvordUserId == BarAvordUserId).ToList();
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
+                {
+                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+                }
+            }
+
 
             List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
                 .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code == "99")
@@ -370,30 +383,26 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<JsonResult> GetSumTajhizKargah([FromBody] GetSumAllFBPishnahadGhaymatDto request)
     {
         Guid BarAvordUserId = request.BarAvordUserId;
-        Guid CompanyId = request.CompanyId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
+
         int Year = request.Year;
 
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordUserId);
         if (baravordUser != null)
         {
 
-            //List<clsZaribPishnahadiPaymanKar> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKars.Where(x => x.BarAvordUserId == BarAvordUserId).ToList();
+
+            Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+            if (baravordUser.Type != NoeBarAvord.BarAvord)
+            {
+
+                var user = await _userManager.GetUserAsync(User);
+                if (user != null)
+                {
+                    CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+                }
+            }
 
             ResultSumTajhizKargahDto ResultSumTajhizKargah = await fnGetSumTajhizKargah(request);
-
-            //List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars = _context.ZaribPishnahadiPaymanKarFosouls
-            //    .Include(x => x.ZaribPishnahadiPaymanKar).Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId && x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId && x.Code == "99")
-            //    .Select(x => new ZaribPishnahadiPaymanKarDto
-            //    {
-            //        ID = x.ZaribPishnahadiPaymanKar.ID,
-            //        BaravordFasl = x.BaravordFasl,
-            //        BaravordFaslBaZarib = x.BaravordFaslBaZarib,
-            //        Code = x.Code,
-            //        PishnahadPaymanKar = x.PishnahadPaymanKar,
-            //        Title = x.Title,
-            //        ZaribJoz = x.ZaribJoz
-            //    }).ToList();
 
             decimal SumBaravordFaslTajhiz = ResultSumTajhizKargah.zaribPishnahadiPaymanKars.Sum(x => x.BaravordFasl);
             decimal SumBaravordFaslBaZaribTajhiz = ResultSumTajhizKargah.zaribPishnahadiPaymanKars.Sum(x => x.BaravordFaslBaZarib);
@@ -438,8 +447,7 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
     public async Task<JsonResult> GetZarayebForPaymanKar([FromBody] GetZarayebForPaymanKarDto request)
     {
         Guid BarAvordId = request.BarAvordId;
-        //NoeFehrestBaha NoeFBId = request.NoeFBId;
-        //int Year = request.Year;
+
 
         clsBaravordUser? baravordUser = await _context.BaravordUsers.FirstOrDefaultAsync(x => x.ID == BarAvordId);
         if (baravordUser != null)
@@ -496,22 +504,6 @@ public class PishnahadGhaymatController(ApplicationDbContext context) : Controll
                         ZaribManteghe = zaribManteghe,
                     });
                 }
-
-                //clsBaravordZaribBalaSari? baravordZaribBalaSari = await _context.BaravordZaribBalaSaris.FirstOrDefaultAsync(x => x.BaravordId == baravordUser.ParentId);
-                //if (baravordZaribBalaSari != null)
-                //{
-                //    int intTarh = baravordZaribBalaSari.Tarh;
-                //    int intMonaghese = baravordZaribBalaSari.Monaghese;
-                //}
-
-                //clsBaravordZaribManteghe? baravordZaribManteghe = await _context.BaravordZaribManteghes.FirstOrDefaultAsync(x => x.BaravordId == baravordUser.ParentId);
-                //if (baravordZaribManteghe!=null)
-                //{
-                //    long OstanId = baravordZaribManteghe.OstanId;
-                //    long ShahrId = baravordZaribManteghe.ShahrId;
-                //    long BakhshId = baravordZaribManteghe.BakhshId;
-                //}
-
 
                 return new JsonResult(lstGetZarayebForPaymanKar);
             }

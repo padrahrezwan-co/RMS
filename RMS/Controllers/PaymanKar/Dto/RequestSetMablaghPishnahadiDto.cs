@@ -8,7 +8,6 @@ public class RequestSetMablaghPishnahadiDto
 
 public class RequestSetMablaghPishnahadiTajhizDto
 {
-    public Guid CompanyId { get; set;  }
     public Guid BarAvordUserId { get; set;  }
     public decimal txtValue { get; set; }
 }

@@ -13,6 +13,7 @@ namespace RMS.Controllers.BarAvordUser.Dto
         public decimal Meghdar { get; set; }
         public decimal BahayeKol { get; set; }
         public decimal? ItemZarib { get; set; }
+        public decimal? SumRizMetre { get; set; }
         public Guid? FBId { get; set; }
         public List<ViewUserBarAvordOutPutRizMetreDto> RizMetre { get; set; }
         public List<ItemsFieldForUserBarAvordOutPutDto> ItemsFields { get; set; }

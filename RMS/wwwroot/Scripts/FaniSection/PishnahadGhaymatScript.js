@@ -3,14 +3,12 @@
     BarAvordUserId = $('#HDFBarAvordUserID').val();
     NoeFBId = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
-    CompanyId = $('#HDFCompanyID').val();
 
 
     var vardata = new Object();
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
-    vardata.CompanyId = CompanyId;
 
     $.ajax({
         type: "post",
@@ -64,13 +62,11 @@ function setMablaghPishnahadi(Obj, ItemId, Code) {
 
 function setMablaghPishnahadiTajhiz(Obj) {
     debugger;
-    CompanyId = $('#HDFCompanyID').val();
     BarAvordUserId = $('#HDFBarAvordUserID').val();
     NoeFBId = parseInt($('#HDFNoeFB').val());
 
     txtValue = Obj.value;
     var vardata = new Object();
-    vardata.CompanyId = CompanyId;
     vardata.BarAvordUserId = BarAvordUserId;
     vardata.txtValue = txtValue;
     $.ajax({
@@ -143,36 +139,12 @@ function renderTableFosoul(data) {
 		</td>
         <td style="text-align:center">
             <span id="tdZaribPaymanKar-${item.code}">
-			    ${ZaribJoz.toFixed(4)}
+            	 ${formatNumber(ZaribJoz.toFixed(4))}
             </span>
         </td>
         </tr>
 
 		`);
-
-
-       
-
-
-        //mainRow.on('click', function (e) {
-        //    e.stopPropagation();
-
-        //    const rowId = item.id;
-        //    const detailRow = $(`#${rowId}`);
-        //    var faslAsli = item.faslAsli;
-
-        //    // اگر باز است → ببند
-        //    if (detailRow.is(':visible')) {
-        //        detailRow.hide();
-        //    } else {
-        //        // بستن همه ردیف‌های جزئیات
-        //        $('#fosoulTable tr[id]').not(detailRow).hide();
-
-        //        // باز کردن ردیف انتخاب‌شده
-        //        detailRow.show();
-        //        //GetBarAvord(item.id, item.code, item.title);
-        //    }
-        //});
 
         tbody.append(mainRow);
     });
@@ -211,43 +183,9 @@ function renderTableFosoul(data) {
     SumEveryFB(tbody);
 
     SumAll();
-
-    //    $('#chkNonZeroMeghdarFasl').off('change').on('change', function () {
-    //        const showOnlyNonZero = $(this).is(':checked');
-    //        // همه‌ی ردیف‌های اصلی (نه ردیف دوم مربوط به barAvordContainer)
-    //        $('#fosoulTable tbody tr').each(function () {
-    //            const $row = $(this);
-    //            const tdjameFasl = $row.find('[id^="tdjameFasl-"]');
-    //            const tdjameFaslStar = $row.find('[id^="tdjameFaslStar-"]');
-
-    //            if (tdjameFasl.length > 0 || tdjameFaslStar.length > 0) {
-    //                let meghdarTextjameFasl = tdjameFasl.text().replace(/\s+/g, '').replace(/[٬,]/g, '');
-    //                let meghdarTextjameFaslStar = tdjameFaslStar.text().replace(/\s+/g, '').replace(/[٬,]/g, '');
-    //                let EnNumjameFasl = convertPersianToEnglish(meghdarTextjameFasl);
-    //                let EnNumjameFaslStar = convertPersianToEnglish(meghdarTextjameFaslStar);
-    //                const meghdarjameFasl = EnNumjameFasl != "" ? parseFloat(EnNumjameFasl) : 0;
-    //                const meghdarjameFaslStar = EnNumjameFaslStar != "" ? parseFloat(EnNumjameFaslStar) : 0;
-
-    //                if (showOnlyNonZero) {
-    //                    if (meghdarjameFasl === 0 && meghdarjameFaslStar === 0) {
-    //                        $row.hide(); // مخفی‌سازی ردیف اصلی
-    //                        //$row.next('tr').hide(); // مخفی‌سازی ردیف barAvordContainer مربوطه
-    //                    } else {
-    //                        $row.show();
-    //                        //$row.next('tr').show();
-    //                    }
-    //                } else {
-    //                    $row.show();
-    //                    //$row.next('tr').show();
-    //                }
-    //            }
-    //        });
-    //});
 }
 
 function SumEveryFB(tbody) {
-
-    CompanyId = $('#HDFCompanyID').val();
 
     BarAvordUserId = $('#HDFBarAvordUserID').val();
     NoeFB = parseInt($('#HDFNoeFB').val());
@@ -257,7 +195,6 @@ function SumEveryFB(tbody) {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
-    vardata.CompanyId = CompanyId;
 
     $.ajax({
         type: "post",
@@ -290,47 +227,19 @@ function SumEveryFB(tbody) {
                             <td id="tdJamKolWithZarayebWithoutTajhiz-${NoeFBId}">${formatNumber(SumBaravordFaslBaZaribWithoutTajhiz.toFixed(0))}</td>
                             <td id="tdJamMablaghPishnahadiWithoutTajhiz-${NoeFBId}">${formatNumber(SumPishnahadPaymanKarWithoutTajhiz.toFixed(0))}</td>
                             <td id="tdJamZaribWithoutTajhiz-${NoeFBId}"></td>
-                        </tr>
-            `
-/*${formatNumber(SumZaribJozWithoutTajhiz.toFixed(4))}*/
-
+                        </tr>`
 
                 tbody.append(trJamWithoutTajhiz);
-
-
 
             });
 
             SumTajhiz(tbody);
-
-            //sumBaravordFasl = response.sumBaravordFasl;
-            //sumBaravordFaslBaZarib = response.sumBaravordFaslBaZarib;
-            //sumPishnahadPaymanKar = response.sumPishnahadPaymanKar;
-            //sumZaribJoz = response.sumZaribJoz;
-
-            //$('#tdJamKol').html(formatNumber(sumBaravordFasl.toFixed(0)));
-            //$('#tdJamKolWithZarayeb').html(formatNumber(sumBaravordFaslBaZarib.toFixed(0)));
-            //$('#tdJamMablaghPishnahadi').html(formatNumber(sumPishnahadPaymanKar.toFixed(0)));
-            //$('#tdJamZarib').html(formatNumber(sumZaribJoz.toFixed(4)));
-
-            ///////////////////
-            //SumBaravordFaslWithoutTajhiz = response.sumBaravordFaslWithoutTajhiz;
-            //SumBaravordFaslBaZaribWithoutTajhiz = response.sumBaravordFaslBaZaribWithoutTajhiz;
-            //SumPishnahadPaymanKarWithoutTajhiz = response.sumPishnahadPaymanKarWithoutTajhiz;
-            //SumZaribJozWithoutTajhiz = response.sumZaribJozWithoutTajhiz;
-
-            //$('#tdJamKolWithoutTajhiz').html(formatNumber(SumBaravordFaslWithoutTajhiz.toFixed(0)));
-            //$('#tdJamKolWithZarayebWithoutTajhiz').html(formatNumber(SumBaravordFaslBaZaribWithoutTajhiz.toFixed(0)));
-            //$('#tdJamMablaghPishnahadiWithoutTajhiz').html(formatNumber(SumPishnahadPaymanKarWithoutTajhiz.toFixed(0)));
-            //$('#tdJamZaribWithoutTajhiz').html(formatNumber(SumZaribJozWithoutTajhiz.toFixed(4)));
 
         },
         error: function (response) {
             toastr.error('خطا', 'خطا');
         }
     });
-
-    //tbody.append(mainRow);
 }
 function SumEveryFBOnlyNumber() {
 
@@ -345,7 +254,6 @@ function SumEveryFBOnlyNumber() {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
-    vardata.CompanyId = CompanyId;
 
     $.ajax({
         type: "post",
@@ -386,17 +294,12 @@ function SumEveryFBOnlyNumber() {
 function SumAll() {
 
     debugger;
-    CompanyId = $('#HDFCompanyID').val();
-
     BarAvordUserId = $('#HDFBarAvordUserID').val();
-    //NoeFB = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
 
     var vardata = new Object();
-    //vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
-    vardata.CompanyId = CompanyId;
 
     $.ajax({
         type: "post",
@@ -428,8 +331,6 @@ function SumAll() {
 function SumTajhiz(tbody) {
 
     debugger;
-    CompanyId = $('#HDFCompanyID').val();
-
     BarAvordUserId = $('#HDFBarAvordUserID').val();
     NoeFB = parseInt($('#HDFNoeFB').val());
     Year = parseInt($('#HDFYear').val());
@@ -438,7 +339,6 @@ function SumTajhiz(tbody) {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
-    vardata.CompanyId = CompanyId;
 
     $.ajax({
         type: "post",

@@ -8,6 +8,7 @@ using RMS.Interfaces.Workflow;
 using RMS.Models.Common;
 using RMS.Models.Common.Dto;
 using RMS.Models.Entity;
+using System.ComponentModel.Design;
 using static RMS.Models.Common.EnumForEntity;
 using static Stimulsoft.Report.StiRecentConnections;
 
@@ -202,10 +203,10 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
         if (currentUser == null)
             return new JsonResult(new { success = false, message = "کاربر جاری شناسایی نشد." });
 
-        var baravordExists = await _context.BaravordUsers
-            .AnyAsync(x => x.ID == entityId);
+        clsBaravordUser? baravordExists = await _context.BaravordUsers
+            .FirstOrDefaultAsync(x => x.ID == entityId);
 
-        if (!baravordExists)
+        if (baravordExists == null)
             return new JsonResult(new { success = false, message = "برآورد موردنظر یافت نشد." });
 
         // گردش پیشنهاد قیمت تنها بعد از اتمام گردش برآورد اولیه قابل شروع است.
@@ -246,7 +247,7 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             .FirstOrDefaultAsync();
 
         if (workflow == null)
-            return new JsonResult(new { success = false, message = "گردش فعال با ProcessType=3 تعریف نشده است." });
+            return new JsonResult(new { success = false, message = "گردش فعال با پیشنهاد قیمت تعریف نشده است." });
 
         var firstStep = await _context.WorkflowSteps
             .Where(x => x.WorkflowId == workflow.ID)
@@ -275,6 +276,59 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
                 nameof(clsBaravordUser),
                 Guid.Parse(currentUser.Id),
                 selectedUsers);
+
+
+            ///////////////
+            /////////////////
+            ///
+
+            if (currentProjection?.proccesType != ProccesType.PishnahadGhaimat)
+            {
+
+                if (baravordExists != null)
+                {
+                    string NoeFBs = baravordExists.NoeFBs;
+
+                    PrePareToConvertDto PrePareToConvert = new PrePareToConvertDto
+                    {
+                        BarAvordUserId = baravordExists.ID,
+                        NoeFBs = NoeFBs,
+                        Year = baravordExists.Year
+                    };
+                    BarAvordUserCommon barAvordUserCommon = new BarAvordUserCommon();
+
+                    //List<Guid> lstUserIds = new List<Guid>();
+                    //foreach (var item in selectedUsers)
+                    //{
+                    //    lstUserIds.Add(Guid.Parse(item));
+                    //}
+
+                    string currentUserId = "";
+                    var user = await _userManager.GetUserAsync(User);
+                    if (user != null)
+                    {
+                        currentUserId = user.Id;
+                    }
+
+
+                    List<clsUserDetail> lstUsers = _context.UserDetails.Where(x => selectedUsers.Contains(x.UserId)).ToList();
+
+                    Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
+                    foreach (var currentUser1 in lstUsers)
+                    {
+
+                        CompanyId = currentUser1.CompanyId;
+
+                        await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context, CompanyId, currentUserId);
+                    }
+
+                    await _context.SaveChangesAsync();
+                }
+            }
+            //////////
+            ///////////////
+
+
 
             return new JsonResult(new
             {
@@ -1488,26 +1542,36 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
             });
         }
 
+
+        string NoeFBs = barAvordUser.NoeFBs;
+
+        _context.BaravordUsers.Entry(barAvordUser).CurrentValues.SetValues(new
         {
-            string NoeFBs = barAvordUser.NoeFBs;
+            Type = NoeBarAvord.Gharardad
+        });
 
-            _context.BaravordUsers.Entry(barAvordUser).CurrentValues.SetValues(new
-            {
-                Type = NoeBarAvord.Gharardad
-            });
+        PrePareToConvertDto PrePareToConvert = new PrePareToConvertDto
+        {
+            BarAvordUserId = BaravordId,
+            NoeFBs = NoeFBs,
+            Year = barAvordUser.Year
+        };
+        BarAvordUserCommon barAvordUserCommon = new BarAvordUserCommon();
 
-            PrePareToConvertDto PrePareToConvert = new PrePareToConvertDto
-            {
-                BarAvordUserId = BaravordId,
-                NoeFBs = NoeFBs,
-                Year = barAvordUser.Year
-            };
-            BarAvordUserCommon barAvordUserCommon = new BarAvordUserCommon();
-            await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context);
+        var user = await _userManager.GetUserAsync(User);
+        Guid? CompanyId = Guid.Parse("7D9BD20C-6FD3-458C-0B05-08DE745B0EBA");
 
-            //_context.BaravordUsers.Remove(barAvordUser);
-            await _context.SaveChangesAsync();
+        string UserId = "";
+        if (user != null)
+        {
+            UserId = user.Id;
+            CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
         }
+
+        await barAvordUserCommon.PrePareToConvert(PrePareToConvert, _context, CompanyId, UserId);
+
+        await _context.SaveChangesAsync();
+
         return new JsonResult("OK");
         //}
         //catch (Exception)
