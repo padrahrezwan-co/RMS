@@ -20,6 +20,7 @@ public class GetSumAllFBPishnahadGhaymatDto
 {
     public Guid BarAvordUserId { get; set; }
     public int Year { get; set; }
+    public string? PaymankarUserId { get; set; }
 }
 public class ResultSumAllFBPishnahadGhaymatDto
 {
