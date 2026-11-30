@@ -32,8 +32,8 @@
 
 
 <script>
-    const isKarfarma = @User.IsInRole("Karfarma").ToString().ToLowerInvariant();
-    const isPeymankar = @User.IsInRole("Peymankar").ToString().ToLowerInvariant();
+    var isKarfarma = @(User.IsInRole("Karfarma").ToString().ToLowerInvariant());
+    var isPeymankar = @(User.IsInRole("Peymankar").ToString().ToLowerInvariant());
 
     $(document).ready(function () {
               GetViewBag();
