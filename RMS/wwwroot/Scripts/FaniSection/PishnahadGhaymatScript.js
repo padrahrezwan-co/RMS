@@ -49,7 +49,7 @@ function setMablaghPishnahadi(Obj, ItemId, Code) {
             if (info[0] == "OK") {
                 $(Obj).val(formatNumber(parseFloat(txtValue).toFixed(0)));
                 Zarib = parseFloat(info[1]);
-                $('#tdZaribPaymanKar-' + Code).html(formatNumber(Zarib.toFixed(4)));
+                $('#tdZaribPaymanKar-' + Code).html(toPersianDigits(formatNumber(Zarib.toFixed(4))));
                 toastr.success('مبلغ پیشنهادی پیمانکار بدرستی ثبت گردید', 'موفقیت');
                 SumEveryFBOnlyNumber();
             }
@@ -139,7 +139,7 @@ function renderTableFosoul(data) {
 		</td>
         <td style="text-align:center">
             <span id="tdZaribPaymanKar-${item.code}">
-            	 ${formatNumber(ZaribJoz.toFixed(4))}
+            	 ${toPersianDigits(formatNumber(ZaribJoz.toFixed(4)))}
             </span>
         </td>
         </tr>
