@@ -123,51 +123,104 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
 
     }
 
+    private async Task<Guid?> ResolveProposalCompanyIdAsync(Guid barAvordUserId, string? selectedContractorUserId)
+    {
+        if (User.IsInRole("Peymankar"))
+        {
+            var currentUser = await _userManager.GetUserAsync(User);
+            if (currentUser == null) return null;
+
+            return await _context.UserDetails
+                .Where(x => x.UserId == currentUser.Id)
+                .Select(x => x.CompanyId)
+                .FirstOrDefaultAsync();
+        }
+
+        if (!User.IsInRole("Karfarma") || string.IsNullOrWhiteSpace(selectedContractorUserId))
+            return null;
+
+        var projection = await _context.BarAvordProjectionWorkFlows
+            .AsNoTracking()
+            .FirstOrDefaultAsync(x => x.BarAvordUserId == barAvordUserId &&
+                                      !x.IsComplete && x.IsDeleted != true &&
+                                      x.proccesType == ProccesType.PishnahadGhaimat);
+        if (projection == null) return null;
+
+        var instance = await _context.WorkflowInstances
+            .AsNoTracking()
+            .Where(x => x.EntityId == barAvordUserId &&
+                        x.EntityType == nameof(clsBaravordUser) &&
+                        x.Workflow.proccesType == projection.proccesType &&
+                        x.IsDeleted != true)
+            .OrderByDescending(x => x.InsertDateTime)
+            .FirstOrDefaultAsync();
+        if (instance == null) return null;
+
+        var referralStepId = await _context.WorkflowSteps
+            .AsNoTracking()
+            .Where(x => x.WorkflowId == instance.WorkflowId && x.IsDeleted != true)
+            .OrderBy(x => x.Order)
+            .Select(x => (Guid?)x.ID)
+            .FirstOrDefaultAsync();
+        if (referralStepId == null) return null;
+
+        var isAssignedContractor = await _context.WorkflowAssignments
+            .AsNoTracking()
+            .AnyAsync(x => x.WorkflowInstanceId == instance.ID &&
+                           x.WorkflowStepId == referralStepId.Value &&
+                           x.UserId == selectedContractorUserId &&
+                           x.IsDeleted != true);
+        if (!isAssignedContractor) return null;
+
+        return await _context.UserDetails
+            .Where(x => x.UserId == selectedContractorUserId)
+            .Select(x => x.CompanyId)
+            .FirstOrDefaultAsync();
+    }
+
     [HttpPost]
     public async Task<JsonResult> GetFosoulPishnahadGhaymat([FromBody] GetFosoulInputDto request)
     {
-        Guid BarAvordUserId = request.BarAvordUserId;
+        if (!User.IsInRole("Karfarma") && !User.IsInRole("Peymankar"))
+            return new JsonResult(Array.Empty<ZaribPishnahadiPaymanKarDto>());
 
-        NoeFehrestBaha NoeFBId = request.NoeFBId;
-        int Year = request.Year;
-        Guid? PaymankarCompanyId = request.PaymanKarCompanyId;
-        Guid? CompanyId = null;
+        Guid? companyId = await ResolveProposalCompanyIdAsync(
+            request.BarAvordUserId, request.PaymankarUserId);
+        if (companyId == null)
+            return new JsonResult(Array.Empty<ZaribPishnahadiPaymanKarDto>());
 
-        if (PaymankarCompanyId != null)
-        {
-            var user = await _userManager.GetUserAsync(User);
-            if (user != null)
+        var items = await _context.ZaribPishnahadiPaymanKarFosouls
+            .AsNoTracking()
+            .Where(x => x.ZaribPishnahadiPaymanKar.BarAvordUserId == request.BarAvordUserId &&
+                        x.ZaribPishnahadiPaymanKar.CompanyId == companyId &&
+                        x.NoeFBId == request.NoeFBId &&
+                        x.Code != "99")
+            .OrderBy(x => x.Code)
+            .Select(x => new
             {
-                CompanyId = _context.UserDetails.First(x => x.UserId == user.Id).CompanyId;
+                x.ID,
+                x.BaravordFasl,
+                x.BaravordFaslBaZarib,
+                x.Code,
+                x.PishnahadPaymanKar,
+                x.Title,
+                x.ZaribJoz
+            })
+            .ToListAsync();
 
-            }
-        }
-        else
-            CompanyId = PaymankarCompanyId;
+        var result = items.Select((x, index) => new ZaribPishnahadiPaymanKarDto
+        {
+            Radif = index + 1,
+            ID = x.ID,
+            BaravordFasl = x.BaravordFasl,
+            BaravordFaslBaZarib = x.BaravordFaslBaZarib,
+            Code = x.Code,
+            PishnahadPaymanKar = x.PishnahadPaymanKar,
+            Title = x.Title,
+            ZaribJoz = x.ZaribJoz
+        }).ToList();
 
-        List<ZaribPishnahadiPaymanKarDto> zaribPishnahadiPaymanKars =
-    _context.ZaribPishnahadiPaymanKarFosouls
-    .Include(x => x.ZaribPishnahadiPaymanKar)
-    .Where(x =>
-        x.ZaribPishnahadiPaymanKar.BarAvordUserId == BarAvordUserId &&
-        x.ZaribPishnahadiPaymanKar.CompanyId == CompanyId &&
-        x.NoeFBId == NoeFBId &&
-        x.Code != "99")
-    .OrderBy(x => x.Code)
-    .AsEnumerable()
-    .Select((x, index) => new ZaribPishnahadiPaymanKarDto
-    {
-        Radif = index + 1,
-        ID = x.ID,
-        BaravordFasl = x.BaravordFasl,
-        BaravordFaslBaZarib = x.BaravordFaslBaZarib,
-        Code = x.Code,
-        PishnahadPaymanKar = x.PishnahadPaymanKar,
-        Title = x.Title,
-        ZaribJoz = x.ZaribJoz
-    }).ToList();
-
-        return new JsonResult(zaribPishnahadiPaymanKars);
+        return new JsonResult(result);
     }
 
 
@@ -175,6 +228,9 @@ public class PishnahadGhaymatController(ApplicationDbContext context, UserManage
     public async Task<List<SelectedContractorDto>>
         GetSelectedContractorsForPGh([FromBody]  RequestSelectedContractorDto request)
     {
+        if (!User.IsInRole("Karfarma"))
+            return new List<SelectedContractorDto>();
+
         Guid barAvordId = request.barAvordId;
         // 1. پیدا کردن Projection جاری برآورد
         var projection = await _context.BarAvordProjectionWorkFlows
