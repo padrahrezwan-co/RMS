@@ -8,6 +8,12 @@
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.PaymankarUserId = isKarfarma ? $('#cmbViewPaymankar').val() : null;
+
+    if (isKarfarma && !vardata.PaymankarUserId) {
+        $('#fosoulTable tbody').empty();
+        return;
+    }
 
     $.ajax({
         type: "post",
@@ -66,20 +72,21 @@ function GetSelectedContractorsForPGh() {
             }
 
             $.each(response, function (index, item) {
+                var displayText = item.fullName || '';
+                if (item.companyName) displayText += ' - ' + item.companyName;
 
-                var displayText = item.fullName;
-
-                if (item.companyName) {
-                    displayText += ' - ' + item.companyName;
-                }
-
-                $select.append(
-                    $('<option>', {
-                        value: item.userId,
-                        text: displayText
-                    })
-                );
+                $select.append($('<option>', {
+                    value: item.userId,
+                    text: displayText
+                }));
             });
+
+            $select.off('change.pishnahadGhaymat').on('change.pishnahadGhaymat', function () {
+                GetFosoulPishnahadGhaymat();
+            });
+
+            // تا زمان انتخاب پیمانکار، اطلاعات هیچ شرکتی بارگذاری نمی‌شود.
+            $('#fosoulTable tbody').empty();
         },
 
         error: function (xhr) {
