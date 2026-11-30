@@ -32,7 +32,10 @@
 
 
 <script>
-        $(document).ready(function () {
+    const isKarfarma = @User.IsInRole("Karfarma").ToString().ToLowerInvariant();
+    const isPeymankar = @User.IsInRole("Peymankar").ToString().ToLowerInvariant();
+
+    $(document).ready(function () {
               GetViewBag();
         });
 
@@ -75,7 +78,18 @@
                             $('#HDFNoeFB').val(selectedId);
                             $('#divFB').html(str);
 
-                            GetSelectedContractorsForPGh();
+                            if (isKarfarma) {
+                                $('#cmbViewPaymankar').show();
+                                GetSelectedContractorsForPGh();
+                            }
+                            else if (isPeymankar) {
+                                $('#cmbViewPaymankar').hide();
+                                GetFosoulPishnahadGhaymat();
+                            }
+                            else {
+                                $('#cmbViewPaymankar').hide();
+                                $('#fosoulTable tbody').empty();
+                            }
                       },
                       error: function (response) {
                           toastr.error('خطا', 'خطا');
@@ -88,7 +102,8 @@
     function FBChange(selectedId)
     {
         $('#HDFNoeFB').val(selectedId);
-        GetFosoulPishnahadGhaymat();
+        if (isPeymankar || (isKarfarma && $('#cmbViewPaymankar').val()))
+            GetFosoulPishnahadGhaymat();
     }
 </script>
 <div class="row" style="background-color: #ccc;border-top: 1px solid #aaa;font-family: 'BMitra';margin-top: 10px;">
@@ -97,7 +112,7 @@
 </div>
 
    
-<select id="cmbViewPaymankar">
+<select id="cmbViewPaymankar" style="display:none;">
 
 </select>
 <div class="row" style="">
