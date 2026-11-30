@@ -262,6 +262,7 @@ function SumEveryFB(tbody) {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.PaymankarUserId = isKarfarma ? $('#cmbViewPaymankar').val() : null;
 
     $.ajax({
         type: "post",
@@ -321,6 +322,7 @@ function SumEveryFBOnlyNumber() {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.PaymankarUserId = isKarfarma ? $('#cmbViewPaymankar').val() : null;
 
     $.ajax({
         type: "post",
@@ -367,6 +369,7 @@ function SumAll() {
     var vardata = new Object();
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.PaymankarUserId = isKarfarma ? $('#cmbViewPaymankar').val() : null;
 
     $.ajax({
         type: "post",
@@ -406,6 +409,7 @@ function SumTajhiz(tbody) {
     vardata.NoeFBId = NoeFBId;
     vardata.Year = Year;
     vardata.BarAvordUserId = BarAvordUserId;
+    vardata.PaymankarUserId = isKarfarma ? $('#cmbViewPaymankar').val() : null;
 
     $.ajax({
         type: "post",
