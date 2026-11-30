@@ -7,7 +7,7 @@ public class GetFosoulInputDto
     public NoeFehrestBaha NoeFBId { get; set; }
     public Guid BarAvordUserId { get; set; }
     public int Year { get; set; }
-    public Guid? PaymanKarCompanyId { get; set; }
+    public string? PaymankarUserId { get; set; }
 }
 
 public class GetFosoulPishnahadGhaymatDto
