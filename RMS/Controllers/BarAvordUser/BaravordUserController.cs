@@ -1479,6 +1479,52 @@ public class BaravordUserController(ApplicationDbContext context, UserManager<Ap
     }
 
     [HttpPost]
+    public async Task<JsonResult> UpdateBaravordTitle([FromBody] UpdateBaravordTitleDto request)
+    {
+        if (request == null || request.Id == Guid.Empty || string.IsNullOrWhiteSpace(request.Title))
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "شناسه و عنوان معتبر الزامی است."
+            });
+        }
+
+        var currentUser = await _userManager.GetUserAsync(User);
+        if (currentUser == null)
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "کاربر جاری شناسایی نشد."
+            });
+        }
+
+        Guid currentUserId = Guid.Parse(currentUser.Id);
+
+        // فقط مالک پروژه و فقط تا زمانی که نوع آن برآورد اولیه (Type=1) است مجاز به ویرایش عنوان است.
+        var project = await _context.BaravordUsers.FirstOrDefaultAsync(x =>
+            x.ID == request.Id &&
+            x.UserId == currentUserId &&
+            x.Type == NoeBarAvord.BarAvord &&
+            (x.IsDeleted == false || x.IsDeleted == null));
+
+        if (project == null)
+        {
+            return new JsonResult(new
+            {
+                success = false,
+                message = "ویرایش عنوان فقط برای برآوردهای نوع ۱ و توسط مالک پروژه امکان‌پذیر است."
+            });
+        }
+
+        project.Name = request.Title.Trim();
+        await _context.SaveChangesAsync();
+
+        return new JsonResult(new { success = true });
+    }
+
+    [HttpPost]
     public async Task<JsonResult> DeleteBarAvordUser([FromBody] DeleteBarAvordUserDto request)
     {
 
