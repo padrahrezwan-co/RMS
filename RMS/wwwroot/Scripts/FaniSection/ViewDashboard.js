@@ -123,6 +123,50 @@ function Delete(btn1) {
 
 };
 
+$(document).on("click", ".btnEditBaravordTitle", function (e) {
+    e.preventDefault();
+    e.stopPropagation();
+
+    var $row = $(this).closest("tr");
+    var id = $(this).data("id");
+    var currentTitle = $row.find("td:nth-child(3)").text().trim();
+
+    bootbox.prompt({
+        title: "ویرایش عنوان برآورد",
+        value: currentTitle,
+        callback: function (newTitle) {
+            if (newTitle === null) return;
+
+            newTitle = newTitle.trim();
+            if (!newTitle) {
+                toastr.warning("عنوان برآورد نمی‌تواند خالی باشد.");
+                return;
+            }
+
+            $.ajax({
+                type: "POST",
+                url: "/BaravordUser/UpdateBaravordTitle",
+                data: JSON.stringify({ id: id, title: newTitle }),
+                contentType: "application/json; charset=utf-8",
+                dataType: "json",
+                success: function (response) {
+                    if (response && response.success) {
+                        toastr.success("عنوان برآورد با موفقیت تغییر کرد.");
+                        ViewBarAvordClick();
+                    } else {
+                        toastr.error(response && response.message
+                            ? response.message
+                            : "ویرایش عنوان انجام نشد.");
+                    }
+                },
+                error: function () {
+                    toastr.error("خطا در ارتباط با سرور هنگام ویرایش عنوان.");
+                }
+            });
+        }
+    });
+});
+
 $(document).on("click", ".btnConvert", function (e) {
 
     var btn = $(this);
@@ -518,6 +562,16 @@ function ViewBarAvordClick() {
                         class="btnConvert"
                         data-id="${$(this)[0].buId}">
                         <i class="fa fa-recycle"></i> تبدیل به قرارداد
+                    </a>`;
+                }
+
+                // ویرایش عنوان فقط برای مالک برآوردهای نوع ۱
+                if ($(this)[0].buType == 1 && $(this)[0].isOwner) {
+                    actions += `
+                    <a href="javascript:void(0)"
+                        class="btnEditBaravordTitle"
+                        data-id="${$(this)[0].buId}">
+                        <i class="fa fa-pencil text-primary"></i> ویرایش عنوان
                     </a>`;
                 }
 
