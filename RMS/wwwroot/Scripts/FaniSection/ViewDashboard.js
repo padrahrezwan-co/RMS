@@ -146,14 +146,22 @@ function DeleteBaravord(id, row) {
         success: function (response) {
             if (response == "OK") {
                 toastr.success('حذف بدرستی صورت گرفت', 'موفق');
-                row.fadeOut(500, function () {
+
+                // حذف از جدول؛ اگر ردیف مربوط به پروژه‌های داشبورد باشد،
+                // فهرست را از سرور دوباره دریافت کن تا وضعیت کامل به‌روز شود.
+                var isDashboardProject = row.find(".action-cell").length > 0;
+
+                row.fadeOut(300, function () {
                     $(this).remove();
+
+                    if (isDashboardProject) {
+                        ViewBarAvordClick();
+                    }
                 });
             }
         },
         error: function (response) {
             toastr.error('مشکل در حذف برآورد', 'خطا');
-
         }
     });
 }
