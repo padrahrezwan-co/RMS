@@ -137,6 +137,7 @@ $(document).on("click", ".btnConvert", function (e) {
 function DeleteBaravord(id, row) {
     var vardata = new Object();
     vardata.Id = id;
+
     $.ajax({
         type: "POST",
         url: "/BaravordUser/DeleteBarAvordUser",
@@ -147,17 +148,16 @@ function DeleteBaravord(id, row) {
             if (response == "OK") {
                 toastr.success('حذف بدرستی صورت گرفت', 'موفق');
 
-                // حذف از جدول؛ اگر ردیف مربوط به پروژه‌های داشبورد باشد،
-                // فهرست را از سرور دوباره دریافت کن تا وضعیت کامل به‌روز شود.
-                var isDashboardProject = row.find(".action-cell").length > 0;
-
-                row.fadeOut(300, function () {
-                    $(this).remove();
-
-                    if (isDashboardProject) {
-                        ViewBarAvordClick();
-                    }
-                });
+                // پس از حذف موفق، کل صفحه را مجدداً بارگذاری کن
+                // تا تمام اطلاعات داشبورد از سرور دریافت شوند.
+                setTimeout(function () {
+                    window.location.reload();
+                }, 500);
+            }
+            else {
+                toastr.error(response && response.message
+                    ? response.message
+                    : 'حذف پروژه انجام نشد', 'خطا');
             }
         },
         error: function (response) {
