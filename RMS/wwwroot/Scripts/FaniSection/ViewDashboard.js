@@ -1153,7 +1153,9 @@ function MainTableClick(Obj, Type) {
     var projectYear = $row.find("td:nth-child(7)").text().trim();
     var noeFB = $row.attr('data-noefb') || '';
 
-    $('#HDFID').val(projectId);
+    // شناسه پروژه جاری در Layout سراسری نگهداری می‌شود.
+    // HDFID برای بخش‌های قدیمی حفظ می‌شود.
+    $('#HDFID, #HDFBarAvordUserID').val(projectId);
     $('#HDFYear').val(convertPersianToEnglish(projectYear));
     $('#HDFBAType').val(Type);
     $('#HDFNoeFB').val(noeFB);
