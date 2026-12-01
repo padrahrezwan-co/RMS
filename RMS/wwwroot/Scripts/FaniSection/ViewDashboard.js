@@ -1141,17 +1141,28 @@ function MainTabledblClick(Type, Title) {
 
 ////////////
 function MainTableClick(Obj, Type) {
-    debugger;
-    $('.rowSelected').removeClass('rowSelected');
-    $(Obj).addClass('rowSelected');
-    $('#HDFID').val($(Obj).find("td:nth-child(1)").html());
-    $('#HDFYear').val(convertPersianToEnglish($(Obj).find("td:nth-child(7)").html()));
-    $('#HDFBAType').val($(Obj).find("td:nth-child(6)").html());
-    //$('#HDFNoeFB').val($(Obj).find("td:nth-child(8)").html());
+    var $row = $(Obj);
 
-    $('#aCurrentProject').html($(Obj).find("td:nth-child(7)").html() + " - " + $(Obj).find("td:nth-child(3)").html());
+    // انتخاب ردیف جاری
+    $('.rowSelected').removeClass('rowSelected');
+    $row.addClass('rowSelected');
+
+    // ثبت مشخصات پروژه انتخاب‌شده برای استفاده در سایر بخش‌ها
+    var projectId = $row.find("td:nth-child(1)").text().trim();
+    var projectTitle = $row.find("td:nth-child(3)").text().trim();
+    var projectYear = $row.find("td:nth-child(7)").text().trim();
+    var noeFB = $row.find("td:nth-child(8)").text().trim();
+
+    $('#HDFID').val(projectId);
+    $('#HDFYear').val(convertPersianToEnglish(projectYear));
+    $('#HDFBAType').val(Type);
+    $('#HDFNoeFB').val(noeFB);
+
+    // نمایش پروژه انتخاب‌شده در قسمت «پروژه جاری»
+    $('#aCurrentProject').text(projectYear + " - " + projectTitle);
+
     if (Type == 2) {
-        GetSooratVaziat($(Obj).find("td:nth-child(1)").html());
+        GetSooratVaziat(projectId);
     }
 }
 
