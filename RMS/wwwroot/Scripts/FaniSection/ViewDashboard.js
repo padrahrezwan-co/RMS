@@ -426,6 +426,18 @@ function CreateBarAvordClick() {
 }
 /////
 function ViewBarAvordClick() {
+    // منوهایی که برای نمایش به body منتقل شده‌اند، قبل از بازسازی جدول
+    // به محل اصلی برگردانده شوند تا بعد از حذف ردیف، روی صفحه باقی نمانند.
+    $(".action-menu").each(function () {
+        var $menu = $(this);
+        var $dropdown = $menu.data("activeDropdown");
+
+        if ($dropdown && $dropdown.length) {
+            $dropdown.hide().appendTo($menu);
+            $menu.removeData("activeDropdown");
+        }
+    });
+
     $("[id*=tableBody]").html('');
     $.ajax({
         type: "POST",
