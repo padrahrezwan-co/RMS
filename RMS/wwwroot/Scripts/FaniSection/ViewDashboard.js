@@ -148,11 +148,8 @@ function DeleteBaravord(id, row) {
             if (response == "OK") {
                 toastr.success('حذف بدرستی صورت گرفت', 'موفق');
 
-                // پس از حذف موفق، کل صفحه را مجدداً بارگذاری کن
-                // تا تمام اطلاعات داشبورد از سرور دریافت شوند.
-                setTimeout(function () {
-                    window.location.reload();
-                }, 500);
+                // فقط اطلاعات جدول پروژه‌ها را مجدداً از سرور دریافت کن.
+                ViewBarAvordClick();
             }
             else {
                 toastr.error(response && response.message
