@@ -128,42 +128,79 @@ $(document).on("click", ".btnEditBaravordTitle", function (e) {
     e.stopPropagation();
 
     var $row = $(this).closest("tr");
+    var $titleCell = $row.find("td:nth-child(3)");
+    if ($titleCell.find(".baravord-title-editor").length) return;
+
+    var currentTitle = $titleCell.text().trim();
     var id = $(this).data("id");
-    var currentTitle = $row.find("td:nth-child(3)").text().trim();
 
-    bootbox.prompt({
-        title: "ویرایش عنوان برآورد",
+    var $input = $("<input>", {
+        type: "text",
+        class: "form-control form-control-sm baravord-title-editor",
         value: currentTitle,
-        callback: function (newTitle) {
-            if (newTitle === null) return;
+        maxlength: 250
+    }).css({ width: "70%", display: "inline-block" });
 
-            newTitle = newTitle.trim();
-            if (!newTitle) {
-                toastr.warning("عنوان برآورد نمی‌تواند خالی باشد.");
-                return;
-            }
+    var $save = $("<button>", {
+        type: "button",
+        class: "btn btn-sm btn-success ms-1",
+        text: "ذخیره"
+    });
 
-            $.ajax({
-                type: "POST",
-                url: "/BaravordUser/UpdateBaravordTitle",
-                data: JSON.stringify({ id: id, title: newTitle }),
-                contentType: "application/json; charset=utf-8",
-                dataType: "json",
-                success: function (response) {
-                    if (response && response.success) {
-                        toastr.success("عنوان برآورد با موفقیت تغییر کرد.");
-                        ViewBarAvordClick();
-                    } else {
-                        toastr.error(response && response.message
-                            ? response.message
-                            : "ویرایش عنوان انجام نشد.");
-                    }
-                },
-                error: function () {
-                    toastr.error("خطا در ارتباط با سرور هنگام ویرایش عنوان.");
-                }
-            });
+    var $cancel = $("<button>", {
+        type: "button",
+        class: "btn btn-sm btn-secondary ms-1",
+        text: "انصراف"
+    });
+
+    $titleCell.empty().append($input, $save, $cancel);
+    $input.trigger("focus").select();
+
+    $cancel.on("click", function (ev) {
+        ev.stopPropagation();
+        $titleCell.text(currentTitle);
+    });
+
+    $save.on("click", function (ev) {
+        ev.stopPropagation();
+        var newTitle = $input.val().trim();
+
+        if (!newTitle) {
+            toastr.warning("عنوان برآورد نمی‌تواند خالی باشد.");
+            $input.trigger("focus");
+            return;
         }
+
+        $save.prop("disabled", true);
+        $.ajax({
+            type: "POST",
+            url: "/BaravordUser/UpdateBaravordTitle",
+            data: JSON.stringify({ id: id, title: newTitle }),
+            contentType: "application/json; charset=utf-8",
+            dataType: "json",
+            success: function (response) {
+                if (response && response.success) {
+                    $titleCell.text(newTitle);
+                    toastr.success("عنوان برآورد با موفقیت تغییر کرد.");
+                } else {
+                    $save.prop("disabled", false);
+                    toastr.error(response && response.message
+                        ? response.message
+                        : "ویرایش عنوان انجام نشد.");
+                }
+            },
+            error: function (xhr) {
+                $save.prop("disabled", false);
+                toastr.error(xhr.responseJSON && xhr.responseJSON.message
+                    ? xhr.responseJSON.message
+                    : "خطا در ذخیره عنوان برآورد.");
+            }
+        });
+    });
+
+    $input.on("keydown", function (ev) {
+        if (ev.key === "Enter") $save.trigger("click");
+        if (ev.key === "Escape") $cancel.trigger("click");
     });
 });
 
