@@ -631,7 +631,7 @@ function ViewBarAvordClick() {
 
 
                 var row =
-                    $(`<tr onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
+                    $(`<tr data-noefb="${$(this)[0].buNoeFB || ''}" onclick="MainTableClick(this,${$(this)[0].buType})" ondblclick="MainTabledblClick(${$(this)[0].buType},'${$(this)[0].buName}')">
                 <td style='display:none'></td>
                 <td width="5%"></td>
                 <td width="35%" style="text-wrap:auto;"></td>
@@ -1147,19 +1147,20 @@ function MainTableClick(Obj, Type) {
     $('.rowSelected').removeClass('rowSelected');
     $row.addClass('rowSelected');
 
-    // ثبت مشخصات پروژه انتخاب‌شده برای استفاده در سایر بخش‌ها
+    // اطلاعات پروژه از ردیف انتخاب‌شده
     var projectId = $row.find("td:nth-child(1)").text().trim();
     var projectTitle = $row.find("td:nth-child(3)").text().trim();
     var projectYear = $row.find("td:nth-child(7)").text().trim();
-    var noeFB = $row.find("td:nth-child(8)").text().trim();
+    var noeFB = $row.attr('data-noefb') || '';
 
     $('#HDFID').val(projectId);
     $('#HDFYear').val(convertPersianToEnglish(projectYear));
     $('#HDFBAType').val(Type);
     $('#HDFNoeFB').val(noeFB);
 
-    // نمایش پروژه انتخاب‌شده در قسمت «پروژه جاری»
-    $('#aCurrentProject').text(projectYear + " - " + projectTitle);
+    // عنوان پروژه انتخاب‌شده در سربرگ بالای صفحه
+    var currentProjectTitle = projectYear + " - " + projectTitle;
+    $('#aCurrentProject, #spanProjectTitle').text(currentProjectTitle);
 
     if (Type == 2) {
         GetSooratVaziat(projectId);
