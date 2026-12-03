@@ -5526,6 +5526,8 @@ public class RizMetreUserController(ApplicationDbContext _context) : Controller
             context.RizMetreUserses.Remove(entity);
             // context.SaveChanges();
 
+
+
             if (entity.ConditionContextRel != null)
             {
                 foreach (var RM in lstAllRizMetre)

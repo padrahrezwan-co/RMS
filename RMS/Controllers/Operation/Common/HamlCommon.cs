@@ -317,6 +317,8 @@ public static class HamlCommon
                 && x.FBShomareh == request.FBShomareh)
             .ToListAsync();
 
+        clsRizMetreUsers? RMCurrent = await context.RizMetreUserses.FirstOrDefaultAsync(x => x.ID == request.RIzMetreId);
+
         if (itemHamls.Count > 0)
         {
             List<Guid> itemHamlIds = itemHamls.Select(x => x.ID).ToList();
@@ -406,9 +408,16 @@ public static class HamlCommon
                     .ToListAsync();
 
                 foreach (clsRizMetreUsers baseRizMetre in baseRizMetres)
-                    baseRizMetre.IsDeleted = false;
+                {
+                    if (baseRizMetre.Shomareh == RMCurrent.Shomareh)
+                    {
+                        baseRizMetre.IsDeleted = false;
+                        clsItemHasConditionBaseItemRemoved aaa = removedBaseItems.Find(x => x.RizMetreId == baseRizMetre.ID);
+                        //removedBaseItems.Remove(aaa);
+                        context.ItemHasConditionBaseItemRemoveds.RemoveRange(aaa);
+                    }
+                }
 
-                context.ItemHasConditionBaseItemRemoveds.RemoveRange(removedBaseItems);
             }
         }
 
