@@ -521,6 +521,27 @@ public class ApplicationDbContext : IdentityDbContext<ApplicationUser>
 
         modelBuilder.Entity<clsBaravordUser>()
         .HasQueryFilter(x => x.IsDeleted != true);
+
+
+        modelBuilder.Entity<clsBarAvordHamlRizMetre>()
+    .HasIndex(x => new { x.BarAvordHamlId, x.SourceRizMetreId })
+    .IsUnique();
+
+        modelBuilder.Entity<clsBarAvordHamlRizMetre>()
+            .HasIndex(x => x.RizMetreId)
+            .IsUnique();
+
+        modelBuilder.Entity<clsBarAvordHamlRizMetre>()
+            .HasOne(x => x.SourceRizMetreUser)
+            .WithMany()
+            .HasForeignKey(x => x.SourceRizMetreId)
+            .OnDelete(DeleteBehavior.Restrict);
+
+        modelBuilder.Entity<clsBarAvordHamlRizMetre>()
+            .HasOne(x => x.RizMetreUser)
+            .WithMany()
+            .HasForeignKey(x => x.RizMetreId)
+            .OnDelete(DeleteBehavior.Restrict);
     }
 
     private static void ApplyIsDeletedFilter<TEntity>(

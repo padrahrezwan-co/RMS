@@ -1259,6 +1259,9 @@ namespace RMS.Migrations
                     b.Property<Guid>("RizMetreId")
                         .HasColumnType("uniqueidentifier");
 
+                    b.Property<Guid?>("SourceRizMetreId")
+                        .HasColumnType("uniqueidentifier");
+
                     b.Property<Guid?>("UserInserter")
                         .HasColumnType("uniqueidentifier");
 
@@ -1267,9 +1270,14 @@ namespace RMS.Migrations
 
                     b.HasKey("ID");
 
-                    b.HasIndex("BarAvordHamlId");
+                    b.HasIndex("RizMetreId")
+                        .IsUnique();
 
-                    b.HasIndex("RizMetreId");
+                    b.HasIndex("SourceRizMetreId");
+
+                    b.HasIndex("BarAvordHamlId", "SourceRizMetreId")
+                        .IsUnique()
+                        .HasFilter("[SourceRizMetreId] IS NOT NULL");
 
                     b.ToTable("tblBarAvordHamlRizMetre", "dbo");
                 });
@@ -1413,6 +1421,11 @@ namespace RMS.Migrations
                         .HasColumnType("int");
 
                     b.HasKey("ID");
+
+                    b.HasIndex("BarAvordUserId")
+                        .IsUnique()
+                        .HasDatabaseName("UX_tblBarAvordProjectionWorkFlow_Active_BarAvordUserId")
+                        .HasFilter("[IsComplete] = 0 AND [IsDeleted] = 0");
 
                     b.ToTable("tblBarAvordProjectionWorkFlow", "dbo");
                 });
@@ -1561,48 +1574,6 @@ namespace RMS.Migrations
                     b.HasIndex("BaravordUserId");
 
                     b.ToTable("tblBaravordUserAccess", "dbo");
-                });
-
-            modelBuilder.Entity("RMS.Models.Entity.clsBaravordWorkflow", b =>
-                {
-                    b.Property<Guid>("ID")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("BaravordUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<DateTime?>("InsertDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<bool?>("IsDeleted")
-                        .HasColumnType("bit");
-
-                    b.Property<DateTime?>("RemoveDateTime")
-                        .HasColumnType("datetime2");
-
-                    b.Property<DateTime>("StartDate")
-                        .HasColumnType("datetime2");
-
-                    b.Property<Guid>("StartUserId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("UserInserter")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid?>("UserRemover")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.Property<Guid>("WorkflowId")
-                        .HasColumnType("uniqueidentifier");
-
-                    b.HasKey("ID");
-
-                    b.HasIndex("BaravordUserId");
-
-                    b.HasIndex("WorkflowId");
-
-                    b.ToTable("tblBaravordWorkflow", "dbo");
                 });
 
             modelBuilder.Entity("RMS.Models.Entity.clsBaravordZaribBalaSari", b =>
@@ -6066,12 +6037,19 @@ namespace RMS.Migrations
                     b.HasOne("RMS.Models.Entity.clsRizMetreUsers", "RizMetreUser")
                         .WithMany()
                         .HasForeignKey("RizMetreId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
+
+                    b.HasOne("RMS.Models.Entity.clsRizMetreUsers", "SourceRizMetreUser")
+                        .WithMany()
+                        .HasForeignKey("SourceRizMetreId")
+                        .OnDelete(DeleteBehavior.Restrict);
 
                     b.Navigation("BarAvordHaml");
 
                     b.Navigation("RizMetreUser");
+
+                    b.Navigation("SourceRizMetreUser");
                 });
 
             modelBuilder.Entity("RMS.Models.Entity.clsBarAvordKarfarma", b =>
@@ -6168,25 +6146,6 @@ namespace RMS.Migrations
                         .IsRequired();
 
                     b.Navigation("BaravordUser");
-                });
-
-            modelBuilder.Entity("RMS.Models.Entity.clsBaravordWorkflow", b =>
-                {
-                    b.HasOne("RMS.Models.Entity.clsBaravordUser", "BaravordUser")
-                        .WithMany()
-                        .HasForeignKey("BaravordUserId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.HasOne("RMS.Models.Entity.clsWorkflow", "Workflow")
-                        .WithMany()
-                        .HasForeignKey("WorkflowId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
-
-                    b.Navigation("BaravordUser");
-
-                    b.Navigation("Workflow");
                 });
 
             modelBuilder.Entity("RMS.Models.Entity.clsBaravordZaribBalaSari", b =>
