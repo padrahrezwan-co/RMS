@@ -14,5 +14,6 @@ public class clsBarAvordHamlRizMetre:clsBaseEntity
     // ریزمتره اصلی که باعث ایجاد این حمل شده است
     [ForeignKey(nameof(SourceRizMetreUser))]
     public Guid? SourceRizMetreId { get; set; }
+
     public clsRizMetreUsers SourceRizMetreUser { get; set; }
 }
